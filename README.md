@@ -1,12 +1,24 @@
 # Agentic Classroom Digital Twin
 
+**Group 8 · Artificial Intelligence · IIT Bhubaneswar · 2026**
+
 Presentation: https://canva.link/ekody479wsmwqwn
 
-A simulated classroom for trying out teaching strategies before using them on real students. A teacher agent decides what to do next (lecture, quiz, worked example, peer discussion, TA help, revision, move on) for a class of simulated students who know different things, hold different misconceptions and speak up to different degrees. We then measure what actually helped, including whether it helped the weaker students or only the strong ones.
+A digital twin of a classroom: a simulated class where teaching strategies can be tried out safely before they are used on real students. A teacher agent decides what to do next (lecture, quiz, worked example, peer discussion, TA help, revision or moving on) for a class of simulated students who know different things, hold different misconceptions and speak up to different degrees. A team of AI agents (teacher, teaching assistants, students and an evaluator) runs each lesson, and we measure what actually helped, including whether it helped the weaker students or only the strong ones.
 
-This is our project for the Artificial Intelligence course (Group 8, IIT Bhubaneswar, 2026). The simulated course is a short unit on search: BFS, DFS, path cost, priority queues, heuristics, UCS, greedy search and A*, 11 concepts in all.
+The simulated course is a short unit on search: BFS, DFS, path cost, priority queues, heuristics, UCS, greedy search and A*, 11 concepts in all.
 
-By default nothing here calls an LLM or the internet, and no API keys are needed. Module 5 of the brief (Generative AI) is in `module6_genai/`: a teacher, three TAs, a student agent for every student and an evaluator talk through each lesson. Their lines come from grounded templates, or optionally from Claude (`--llm claude`).
+![Python](https://img.shields.io/badge/python-3.12%2B-blue) ![Tests](https://img.shields.io/badge/tests-218%20passing-brightgreen) ![Offline](https://img.shields.io/badge/runs-offline%2C%20no%20API%20keys-lightgrey)
+
+## Highlights
+
+- **All five modules of the brief**, connected in one lesson loop: search and constraint satisfaction, planning, reasoning under uncertainty, reinforcement learning with language understanding, and generative AI agents.
+- **A multi-agent classroom.** A teacher personalises its explanation for each student, three TAs give hints to their groups and report recurring misconceptions, the teacher re-aims its next action at what the TAs report, and an evaluator scores every step and flags students who are not getting support.
+- **Realistic, imperfect students.** Students answer wrongly, hesitate, guess, stay silent or dominate the discussion. Their behaviour comes from the simulator, so the agents cannot make them unrealistically good.
+- **Grounded agents.** Everything the teacher and TAs say is built from the course knowledge graph and checked for false claims.
+- **Interactive dashboard** to run a lesson, replay it step by step with the full dialogue, and compare teaching strategies.
+- **Measured results.** With the agents, the class ends with 28% fewer misconceptions per student, fewer students left behind and more of the syllabus covered (see [Results](#results)).
+- **Runs offline.** No internet or API keys are needed. Claude can optionally write the agents' lines (`--llm claude`).
 
 ## Quick start
 
@@ -19,17 +31,34 @@ pip install -r requirements.txt
 streamlit run app.py
 ```
 
-The dashboard opens at http://localhost:8501. Press Ctrl + C in the terminal to stop it. On Windows, see [Setup](#setup) below for the activate command.
+The dashboard opens at http://localhost:8501. Press Ctrl + C in the terminal to stop it. On Windows, see [Setup](#setup) for the activate command.
 
 Next time, only the `source .venv/bin/activate` and `streamlit run app.py` lines are needed.
 
-## What's new in this version
+## The five modules
 
-- **Module 5 of the brief, Generative AI** (`module6_genai/`): a teacher agent, three TA agents, a student agent per student and an evaluator agent. The teacher personalises explanations per student, TAs report recurring misconceptions and the teacher re-aims its next action at them, and the evaluator scores every step and flags students who are not getting support. Everything the agents say is grounded in the course knowledge graph and checked for false claims.
-- **Web dashboard** (`app.py`): run a lesson, replay it step by step with the dialogue, see learning curves, per-student views, the knowledge graph, the agents' reports, and compare all teaching strategies.
-- **Evaluation of the agent layer**: `python -m module6_genai.evaluate` compares the classroom with and without agents across all scenarios (results in `module6_genai/README.md`).
-- **TA hints now count as weak instruction** in the student model, and weaken the misconception they correct.
-- `main.py` gained `--genai`, `--llm` and `--transcript`.
+| Module of the brief | What we built | Folder |
+|---|---|---|
+| 1. Search and constraint satisfaction | A knowledge graph of the course; search over it to find the root cause of a student's difficulty; classroom scheduling (groups, TAs, time slots) as a CSP | `module1_knowledge_graph/`, `module2_csp/` |
+| 2. Planning | A planner that searches for the cheapest sequence of lecture, quiz, discussion, exercise and assessment for the class's current state, and replans after every step | `module4_planner/` |
+| 3. Uncertainty | Bayesian knowledge tracing of every student's mastery and misconceptions, and a classroom simulator with different student types | `module3_student_model/` |
+| 4. Reinforcement learning and language understanding | Q-learning and SARSA teaching policies trained on the simulator; analysis of student questions (intent, concept, misconception) | `module5_rl/`, `module5_nlu/` |
+| 5. Generative AI | Teacher, TA, student and evaluator agents that run the lesson, grounded in the course material | `module6_genai/` |
+
+## Results
+
+All results are on our simulator, averaged over six classroom scenarios and three seeds (24 students, time budget 80).
+
+**With and without the agent layer** (planner strategy, `python -m module6_genai.evaluate`):
+
+| | Known | Left behind | Coverage | Misconceptions per student |
+|---|---|---|---|---|
+| Without agents | 0.562 | 26.4% | 56.6% | 1.88 |
+| **With agents** | **0.581** | **23.1%** | **61.1%** | **1.35** |
+
+Most of the gain comes from the TA-report loop: when the teacher's re-aiming at TA-reported misconceptions is turned off, the results fall back to the baseline. Full tables, including the RL policy, are in [`module6_genai/README.md`](module6_genai/README.md).
+
+**Teaching strategies compared** (`python main.py --compare`): see [What we found](#what-we-found) below.
 
 ## Setup
 
