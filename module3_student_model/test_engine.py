@@ -84,3 +84,20 @@ def test_answer_event_without_result_is_rejected():
     eng = StudentModelEngine(CAT)
     with pytest.raises(ValueError):
         eng.update(Event(student_id="s", concept_id="astar", type=EventType.QUIZ_ANSWER))
+
+def test_hint_is_weak_instruction_and_weakens_its_misconception():
+    from module1_knowledge_graph.catalog import load_course_catalog
+    from module3_student_model.engine import StudentModelEngine
+    from shared.schema import Event, EventType
+
+    catalog = load_course_catalog()
+    engine = StudentModelEngine(catalog, ["s01"])
+    before = engine.get_student("s01").concepts["Path_Cost"]
+    engine.update(Event(student_id="s01", concept_id="Path_Cost", type=EventType.HINT, hint_used=True,
+                        target_misconception="g_is_remaining_cost"))
+    after = engine.get_student("s01").concepts["Path_Cost"]
+    assert after.p_mastery > before.p_mastery
+    m = "g_is_remaining_cost"
+    assert after.misconceptions[m] < before.misconceptions[m]
+    other = "g_is_last_edge"
+    assert after.misconceptions[m] / before.misconceptions[m] < after.misconceptions[other] / before.misconceptions[other]

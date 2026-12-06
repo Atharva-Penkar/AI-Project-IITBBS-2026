@@ -2,3 +2,5 @@ numpy>=2.1
 pydantic>=2.9
 matplotlib>=3.9.2
 pytest>=8.3
+streamlit>=1.40      # the dashboard (app.py)
+# Optional, only for --llm claude:  python -m pip install anthropic

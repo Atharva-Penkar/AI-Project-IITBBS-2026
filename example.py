@@ -257,6 +257,37 @@ def main() -> None:
         f"{known_wins}/6 scenarios",
     )
 
+    print("\n9. Multi-agent GenAI classroom (module6_genai)")
+    from module6_genai.classroom import GenAIClassroom
+
+    lesson = GenAIClassroom(
+        scenario="confident_wrong", n_students=12, seed=0, time_budget=20
+    ).run()
+    roles = {t.role for t in lesson.transcript}
+    check(
+        "teacher, TA, student and evaluator agents all take part",
+        {"teacher", "ta", "student", "evaluator"} <= roles,
+        f"{len(lesson.transcript)} lines of dialogue",
+    )
+    check(
+        "teacher and TA talk stays grounded in the course material",
+        lesson.report["ungrounded_utterances"] == 0,
+        f"grounding {lesson.report['grounding']:.2f}",
+    )
+    wrong_confident = [
+        t
+        for t in lesson.transcript
+        if t.role == "student" and t.meta.get("misconception") and "definitely" in t.text
+    ]
+    check(
+        "student agents give confident wrong answers instead of ideal ones",
+        len(wrong_confident) > 0,
+        f"e.g. {wrong_confident[0].speaker}: {wrong_confident[0].text[:60]}"
+        if wrong_confident
+        else "",
+    )
+    print("     evaluator: " + lesson.report["narrative"][:200] + " ...")
+
     passed = sum(ok for _, ok in RESULTS)
     print(f"\n{passed}/{len(RESULTS)} checks passed")
     sys.exit(0 if passed == len(RESULTS) else 1)

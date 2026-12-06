@@ -50,6 +50,9 @@ class EngineConfig:
     behaviour: BehaviourParams = field(default_factory=BehaviourParams)
     thresholds: SummaryThresholds = field(default_factory=SummaryThresholds)
     default_instruction_strength: float = 0.5
+    hint_strength: float = 0.2
+    """A hint received on its own is weak instruction: a small learning step, and a small
+    push against the misconception it addresses (`target_misconception`), if any."""
 
 
 class StudentModelEngine:
@@ -99,6 +102,11 @@ class StudentModelEngine:
                 if event.action is not None
                 else self.config.default_instruction_strength
             )
+            self.mastery.expose(sid, cid, strength)
+            self.misconceptions.apply_instruction(sid, concept_ms, event.target_misconception, strength)
+
+        elif event.type == EventType.HINT:
+            strength = self.config.hint_strength
             self.mastery.expose(sid, cid, strength)
             self.misconceptions.apply_instruction(sid, concept_ms, event.target_misconception, strength)
 

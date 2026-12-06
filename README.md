@@ -6,7 +6,30 @@ A simulated classroom for trying out teaching strategies before using them on re
 
 This is our project for the Artificial Intelligence course (Group 8, IIT Bhubaneswar, 2026). The simulated course is a short unit on search: BFS, DFS, path cost, priority queues, heuristics, UCS, greedy search and A*, 11 concepts in all.
 
-Nothing here calls an LLM or the internet, and no API keys are needed. Module 5 of the brief (Generative AI) is not part of this repository.
+By default nothing here calls an LLM or the internet, and no API keys are needed. Module 5 of the brief (Generative AI) is in `module6_genai/`: a teacher, three TAs, a student agent for every student and an evaluator talk through each lesson. Their lines come from grounded templates, or optionally from Claude (`--llm claude`).
+
+## Quick start
+
+From the project folder (the one with `main.py` and `app.py`), on macOS or Linux:
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+streamlit run app.py
+```
+
+The dashboard opens at http://localhost:8501. Press Ctrl + C in the terminal to stop it. On Windows, see [Setup](#setup) below for the activate command.
+
+Next time, only the `source .venv/bin/activate` and `streamlit run app.py` lines are needed.
+
+## What's new in this version
+
+- **Module 5 of the brief, Generative AI** (`module6_genai/`): a teacher agent, three TA agents, a student agent per student and an evaluator agent. The teacher personalises explanations per student, TAs report recurring misconceptions and the teacher re-aims its next action at them, and the evaluator scores every step and flags students who are not getting support. Everything the agents say is grounded in the course knowledge graph and checked for false claims.
+- **Web dashboard** (`app.py`): run a lesson, replay it step by step with the dialogue, see learning curves, per-student views, the knowledge graph, the agents' reports, and compare all teaching strategies.
+- **Evaluation of the agent layer**: `python -m module6_genai.evaluate` compares the classroom with and without agents across all scenarios (results in `module6_genai/README.md`).
+- **TA hints now count as weak instruction** in the student model, and weaken the misconception they correct.
+- `main.py` gained `--genai`, `--llm` and `--transcript`.
 
 ## Setup
 
@@ -46,7 +69,22 @@ Check that everything works:
 python example.py
 ```
 
-It takes about 20 seconds and should end with `18/18 checks passed`.
+It takes about 20 seconds and should end with `21/21 checks passed`.
+
+## The dashboard
+
+```bash
+streamlit run app.py
+```
+
+This opens a web dashboard in your browser. Pick a class and a teaching strategy in the sidebar, and the lesson runs straight away. The tabs show:
+
+- **Lesson replay**: step through the lesson. For each step you see the action, why it was chosen, the conversation between teacher, TAs and students, the evaluator's flags, and a heatmap of the class (what the model believes, or what students really know).
+- **Learning progress**: knowledge, model estimate, misconceptions and engagement over the lesson, and a timeline of the teacher's actions.
+- **Students**: every student's type, real knowledge against the model's estimate, gain, participation and the evaluator's verdict, with each student's own conversation.
+- **Knowledge graph**: the concept graph coloured by mastery, for the class or one student.
+- **Agents & evaluator**: the evaluator's report, TA reports, personalised explanations, gains by type of student, and who is not getting support.
+- **Compare strategies**: run all five strategies on the same class, and see the saved with/without-agents evaluation.
 
 ## Running the simulation
 
@@ -57,6 +95,7 @@ python main.py                                   # one lesson, default settings
 python main.py --scenario widespread_misconception
 python main.py --policy rl --scenario small_group_behind
 python main.py --compare                         # every policy on every scenario, about 2 minutes
+python main.py --genai --scenario confident_wrong # the multi-agent classroom: dialogue, rationale, evaluator report
 ```
 
 `main.py` prints each teaching step with the reason it was chosen, the student groups the scheduler formed, what the language analysis made of student questions, a diagnosis for a struggling student, and a final summary. Outcomes are measured from the simulator's true student state, not from the model's estimates.
@@ -72,6 +111,9 @@ python main.py --compare                         # every policy on every scenari
 | `--no-nlu` | off | Skip the question analysis |
 | `--compare` | off | Compare all policies on all scenarios instead of one run |
 | `--seeds` | 3 | Number of seeds used by `--compare` |
+| `--genai` | off | Run the lesson as a multi-agent classroom (teacher, TAs, students, evaluator) |
+| `--llm` | `template` | With `--genai`: who writes the agents' lines, `template` (offline) or `claude` (needs `pip install anthropic` and `ant auth login` or `ANTHROPIC_API_KEY`) |
+| `--transcript` | none | With `--genai`: save the dialogue to a `.md` or `.json` file |
 
 Scenarios:
 
@@ -117,6 +159,8 @@ Each step of `main.py`:
 5. The student model updates its estimates from the events.
 6. For a struggling student, knowledge-graph search ranks the likely root causes and suggests resources.
 
+With `--genai`, the same loop runs inside the agent classroom. The teacher turns each decision into explanations, chosen per student. Student agents voice the simulator's outcomes. TAs give hints to their groups and report recurring misconceptions, which the teacher then targets. The evaluator scores every step and flags students who are not getting support. See [`module6_genai/README.md`](module6_genai/README.md).
+
 ## Where things are
 
 The folder numbers follow our team split, not the module numbers in the brief.
@@ -129,7 +173,7 @@ The folder numbers follow our team split, not the module numbers in the brief.
 | Module 3: uncertainty | [`module3_student_model/`](module3_student_model/README.md) | Bayesian knowledge tracing, misconception beliefs, and the classroom simulator |
 | Module 4: reinforcement learning | [`module5_rl/`](module5_rl/README.md) | Q-learning and SARSA teaching policies, baselines, evaluation |
 | Module 4: language understanding | [`module5_nlu/`](module5_nlu/README.md) | Question intent, concept and misconception detection |
-| Module 5: generative AI | not included | |
+| Module 5: generative AI | [`module6_genai/`](module6_genai/README.md) | Teacher, TA, student and evaluator agents; grounding checks; optional Claude backend |
 | Shared data formats | `shared/schema.py` | Events, estimates and summaries passed between modules |
 
 `example.py` is a quick end-to-end check of every module. `test_main.py` and the tests inside each folder are run together by `python -m pytest`.
@@ -140,12 +184,14 @@ The folder numbers follow our team split, not the module numbers in the brief.
 python -m pytest
 ```
 
-All tests should pass (200 at the time of writing, in about 5 seconds).
+All tests should pass (218 at the time of writing, in about 5 seconds).
 
 ## If something goes wrong
 
 - **`ModuleNotFoundError: No module named 'shared'` (or `module1_knowledge_graph`, etc.)**: you are not in the project folder. `cd` into the folder with `main.py`. Run modules as `python -m folder.script`, not `python folder/script.py`.
 - **`ModuleNotFoundError: No module named 'numpy'` (or `pydantic`, `pytest`)**: the virtual environment isn't active. Activate it again; the prompt should show `(.venv)`.
+- **`error: externally-managed-environment`** on macOS (Homebrew Python): you ran `pip` outside the virtual environment. Create and activate it first (`python3 -m venv .venv`, then `source .venv/bin/activate`), then install again.
+- **`streamlit: command not found`**: activate the virtual environment, or run `python -m streamlit run app.py`.
 - **`python: command not found`** on macOS or Linux: use `python3` for the `venv` step. After activating, `python` works. On Windows, try `py` instead of `python`.
 - **PowerShell says "running scripts is disabled on this system"**: run `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass`, then activate again. Or use Command Prompt.
 - **`FileNotFoundError` mentioning `module5_rl/results`**: run the command from the project folder.

@@ -3,6 +3,8 @@
     python main.py --scenario widespread_misconception
     python main.py --policy rl --scenario small_group_behind
     python main.py --compare
+    python main.py --genai --scenario confident_wrong     # multi-agent classroom dialogue
+    python main.py --genai --llm claude                   # same, with Claude writing the lines
 
 Each step:
   1. The planner (Module 2 planning) chooses the next teaching action from the
@@ -13,6 +15,9 @@ Each step:
   5. The student model updates its estimates from the events.
   6. For struggling students, knowledge-graph search ranks likely root causes
      and suggests resources.
+
+With --genai the same loop runs inside the multi-agent classroom of
+module6_genai: teacher, TA, student and evaluator agents talk through each step.
 """
 
 from __future__ import annotations
@@ -271,8 +276,34 @@ def main() -> None:
         "--compare", action="store_true", help="compare policies on every scenario"
     )
     parser.add_argument("--seeds", type=int, default=3)
+    parser.add_argument(
+        "--genai", action="store_true", help="run the multi-agent classroom (teacher, TAs, students, evaluator)"
+    )
+    parser.add_argument(
+        "--llm",
+        choices=["template", "claude", "auto"],
+        default="template",
+        help="who writes the agents' lines with --genai: offline templates (default) or Claude",
+    )
+    parser.add_argument("--transcript", help="with --genai: save the dialogue to this .md or .json file")
     args = parser.parse_args()
-    if args.compare:
+    if args.genai:
+        from module6_genai.classroom import GenAIClassroom
+
+        lesson = GenAIClassroom(
+            scenario=args.scenario,
+            n_students=args.students,
+            seed=args.seed,
+            policy_name=args.policy,
+            time_budget=args.time_budget,
+            backend=args.llm,
+            use_csp=not args.no_csp,
+            use_nlu=not args.no_nlu,
+            verbose=True,
+        ).run()
+        if args.transcript:
+            print(f"\nTranscript saved to {lesson.save(args.transcript)}")
+    elif args.compare:
         compare(
             ["plan", "heuristic", "rl", "fixed", "threshold"],
             list(range(args.seeds)),
