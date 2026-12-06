@@ -18,7 +18,7 @@ The simulated course is a short unit on search: BFS, DFS, path cost, priority qu
 - **Grounded agents.** Everything the teacher and TAs say is built from the course knowledge graph and checked for false claims.
 - **Interactive dashboard** to run a lesson, replay it step by step with the full dialogue, and compare teaching strategies.
 - **Measured results.** With the agents, the class ends with 28% fewer misconceptions per student, fewer students left behind and more of the syllabus covered (see [Results](#results)).
-- **Runs offline.** No internet or API keys are needed. Claude can optionally write the agents' lines (`--llm claude`).
+- **Runs fully offline.** No internet connection or API keys are needed.
 
 ## Quick start
 
@@ -141,7 +141,6 @@ python main.py --genai --scenario confident_wrong # the multi-agent classroom: d
 | `--compare` | off | Compare all policies on all scenarios instead of one run |
 | `--seeds` | 3 | Number of seeds used by `--compare` |
 | `--genai` | off | Run the lesson as a multi-agent classroom (teacher, TAs, students, evaluator) |
-| `--llm` | `template` | With `--genai`: who writes the agents' lines, `template` (offline) or `claude` (needs `pip install anthropic` and `ant auth login` or `ANTHROPIC_API_KEY`) |
 | `--transcript` | none | With `--genai`: save the dialogue to a `.md` or `.json` file |
 
 Scenarios:
@@ -202,7 +201,7 @@ The folder numbers follow our team split, not the module numbers in the brief.
 | Module 3: uncertainty | [`module3_student_model/`](module3_student_model/README.md) | Bayesian knowledge tracing, misconception beliefs, and the classroom simulator |
 | Module 4: reinforcement learning | [`module5_rl/`](module5_rl/README.md) | Q-learning and SARSA teaching policies, baselines, evaluation |
 | Module 4: language understanding | [`module5_nlu/`](module5_nlu/README.md) | Question intent, concept and misconception detection |
-| Module 5: generative AI | [`module6_genai/`](module6_genai/README.md) | Teacher, TA, student and evaluator agents; grounding checks; optional Claude backend |
+| Module 5: generative AI | [`module6_genai/`](module6_genai/README.md) | Teacher, TA, student and evaluator agents; grounding and false-claim checks |
 | Shared data formats | `shared/schema.py` | Events, estimates and summaries passed between modules |
 
 `example.py` is a quick end-to-end check of every module. `test_main.py` and the tests inside each folder are run together by `python -m pytest`.
